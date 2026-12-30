@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dhwani: Udhaar & UPI Alerts</title>
+  <style>
+    :root {
+      --primary: #EA580C;
+      --primary-light: #F97316;
+      --primary-dark: #C2410C;
+      --bg: #FFF7ED;
+      --surface: #FFFFFF;
+      --soft: #FFEDD5;
+      --text: #1F2937;
+      --muted: #6B7280;
+      --green: #16A34A;
+      --red: #DC2626;
+      --border: #FED7AA;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #FFEDD5; color: var(--text); display: flex; justify-content: center; min-height: 100vh; }
+    .app { width: 100%; max-width: 440px; background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; position: relative; box-shadow: 0 0 24px rgba(194,65,12,0.12); padding-bottom: 74px; }
+    header { background: linear-gradient(135deg, var(--primary-dark), var(--primary-light)); color: #fff; padding: 16px 18px 20px; border-bottom-left-radius: 22px; border-bottom-right-radius: 22px; }
+    .brand { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .brand h1 { font-size: 21px; font-weight: 800; letter-spacing: 0.3px; }
+    .badge { background: rgba(255,255,255,0.22); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .hero-card { background: rgba(255,255,255,0.14); border-radius: 16px; padding: 14px 16px; }
+    .hero-label { font-size: 12px; opacity: 0.9; }
+    .hero-amount { font-size: 32px; font-weight: 800; margin-top: 2px; }
+    .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .hstat { background: rgba(255,255,255,0.16); border-radius: 10px; padding: 8px; text-align: center; }
+    .hstat b { display: block; font-size: 14px; }
+    .hstat span { font-size: 10px; opacity: 0.9; }
+
+    main { padding: 14px 14px 20px; flex: 1; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .card h2 { font-size: 15px; margin-bottom: 10px; color: var(--primary-dark); }
+    .row { display: flex; gap: 8px; margin-bottom: 8px; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid #FDBA74; border-radius: 10px; font-size: 14px; background: #FFF; color: var(--text); outline: none; }
+    input:focus, select:focus { border-color: var(--primary); }
+    button { border: none; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:active { background: var(--primary-dark); transform: scale(0.99); }
+    .btn-soft { background: var(--soft); color: var(--primary-dark); }
+    .btn-green { background: #DCFCE7; color: #166534; }
+    .btn-red { background: #FEE2E2; color: #991B1B; }
+
+    .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #FEF3C7; }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-name { font-weight: 700; font-size: 14px; }
+    .tx-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .tx-amt { font-weight: 800; color: var(--green); font-size: 15px; }
+    .play-btn { background: var(--soft); color: var(--primary-dark); padding: 6px 10px; font-size: 12px; border-radius: 8px; margin-left: 8px; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .bar-row { margin-bottom: 10px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; font-weight: 600; }
+    .bar-track { background: #FFEDD5; height: 10px; border-radius: 99px; overflow: hidden; }
+    .bar-fill { background: linear-gradient(90deg, var(--primary-light), var(--primary-dark)); height: 100%; border-radius: 99px; }
+
+    nav { position: fixed; bottom: 0; width: 100%; max-width: 440px; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 6px; z-index: 20; }
+    nav button { background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    nav button.active { color: var(--primary); }
+    nav span.ico { font-size: 18px; }
+    .small-note { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+    .preview-box { background: var(--bg); border: 1px dashed var(--primary-light); border-radius: 10px; padding: 10px; font-size: 13px; margin-top: 8px; color: var(--primary-dark); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>🔔 Dhwani</h1>
+        <span class="badge" id="langBadge">English</span>
+      </div>
+      <div class="hero-card">
+        <div class="hero-label">Today's Total Collection</div>
+        <div class="hero-amount" id="totalCollection">₹0</div>
+        <div class="hero-stats">
+          <div class="hstat"><b id="statCount">0</b><span>Payments</span></div>
+          <div class="hstat"><b id="statUdhaar">₹0</b><span>Udhaar Due</span></div>
+          <div class="hstat"><b id="statAlerts">0</b><span>Voice Alerts</span></div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- HOME / PASSBOOK -->
+      <section id="tab-home" class="section active">
+        <div class="card">
+          <h2>Simulate UPI Payment & Voice Alert</h2>
+          <div class="row">
+            <input type="number" id="payAmount" placeholder="Amount (₹)" value="250" />
+            <select id="payApp">
+              <option value="PhonePe">PhonePe</option>
+              <option value="GPay">GPay</option>
+              <option value="Paytm">Paytm</option>
+              <option value="BHIM">BHIM UPI</option>
+            </select>
+          </div>
+          <div class="row">
+            <input type="text" id="paySender" placeholder="Sender name (e.g. Rahul)" value="Rahul" />
+          </div>
+          <button class="btn-primary" onclick="addPayment()">🔊 Receive & Speak Alert</button>
+        </div>
+
+        <div class="card">
+          <h2>Passbook</h2>
+          <div id="txList"></div>
+        </div>
+      </section>
+
+      <!-- UDHAAR KHATA -->
+      <section id="tab-udhaar" class="section">
+        <div class="card">
+          <h2>Add Customer / Udhaar</h2>
+          <div class="row">
+            <input type="text" id="custName" placeholder="Customer name" />
+            <input type="tel" id="custPhone" placeholder="Mobile (10 digit)" />
+          </div>
+          <div class="row">
+            <input type="number" id="custAmt" placeholder="Amount (₹)" />
+            <select id="custType">
+              <option value="gave">Gave (Udhaar Diya)</option>
+              <option value="got">Got (Jama Hua)</option>
+            </select>
+          </div>
+          <button class="btn-primary" onclick="addUdhaar()">Save Entry</button>
+        </div>
+
+        <div class="card">
+          <h2>Customer Balances</h2>
+          <div id="udhaarList"></div>
+        </div>
+      </section>
+
+      <!-- REPORTS -->
+      <section id="tab-reports" class="section">
+        <div class="card">
+          <h2>Collection by UPI App</h2>
+          <div id="appBreakdown"></div>
+        </div>
+        <div class="card">
+          <h2>Quick Summary</h2>
+          <p class="small-note" id="reportSummary">No transactions recorded yet.</p>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="tab-settings" class="section">
+        <div class="card">
+          <h2>Voice Alert Settings</h2>
+          <div class="row" style="align-items:center; justify-content:space-between;">
+            <span style="font-weight:600; font-size:14px;">Enable Voice Alerts</span>
+            <input type="checkbox" id="voiceToggle" style="width:20px; height:20px;" onchange="toggleVoice()" />
+          </div>
+          <label style="font-size:12px; font-weight:600; color:var(--muted); display:block; margin:10px 0 4px;">Alert Language (10 Indian Languages)</label>
+          <div class="row">
+            <select id="langSelect" onchange="changeLanguage()"></select>
+            <button class="btn-soft" onclick="testVoice()" style="width:90px;">Test</button>
+          </div>
+          <div class="preview-box" id="phrasePreview"></div>
+        </div>
+        <div class="card">
+          <h2>Data Management</h2>
+          <button class="btn-red" style="width:100%;" onclick="resetData()">Clear All Saved Data</button>
+          <p class="small-note">All transactions and Udhaar entries are stored safely in this device's browser storage.</p>
+        </div>
+      </section>
+    </main>
+
+    <nav>
+      <button class="active" onclick="switchTab('home', this)"><span class="ico">🏠</span>Passbook</button>
+      <button onclick="switchTab('udhaar', this)"><span class="ico">📒</span>Udhaar</button>
+      <button onclick="switchTab('reports', this)"><span class="ico">📊</span>Reports</button>
+      <button onclick="switchTab('settings', this)"><span class="ico">⚙️</span>Settings</button>
+    </nav>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "dhwani_app_state_v1";
+
+    const LANGUAGES = {
+      "en-IN": { name: "English", tpl: (amt, name, app) => `Received ${amt} rupees from ${name} on ${app} via Dhwani.` },
+      "hi-IN": { name: "हिन्दी (Hindi)", tpl: (amt, name, app) => `ध्वनि पर ${app} से ${name} द्वारा ${amt} रुपये प्राप्त हुए।` },
+      "pa-IN": { name: "ਪੰਜਾਬੀ (Punjabi)", tpl: (amt, name, app) => `ਧਵਨੀ ਤੇ ${app} ਰਾਹੀਂ ${name} ਤੋਂ ${amt} ਰੁਪਏ ਪ੍ਰਾਪਤ ਹੋਏ।` },
+      "ta-IN": { name: "தமிழ் (Tamil)", tpl: (amt, name, app) => `த்வனி மூலம் ${app} இல் ${name} இடமிருந்து ${amt} ரூபாய் பெறப்பட்டது.` },
+      "te-IN": { name: "తెలుగు (Telugu)", tpl: (amt, name, app) => `ధ్వని ద్వారా ${app} లో ${name} నుండి ${amt} రూపాయలు వచ్చాయి.` },
+      "mr-IN": { name: "मराठी (Marathi)", tpl: (amt, name, app) => `ध्वनीवर ${app} वरून ${name} कडून ${amt} रुपये प्राप्त झाले.` },
+      "gu-IN": { name: "ગુજરાતી (Gujarati)", tpl: (amt, name, app) => `ધ્વનિ પર ${app} દ્વારા ${name} તરફથી ${amt} રૂપિયા મળ્યા.` },
+      "bn-IN": { name: "বাংলা (Bengali)", tpl: (amt, name, app) => `ধ্বনিতে ${app} এর মাধ্যমে ${name} এর কাছ থেকে ${amt} টাকা পাওয়া গেছে।` },
+      "kn-IN": { name: "ಕನ್ನಡ (Kannada)", tpl: (amt, name, app) => `ಧ್ವನಿ ಮೂಲಕ ${app} ನಲ್ಲಿ ${name} ಅವರಿಂದ ${amt} ರೂಪಾಯಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ.` },
+      "ml-IN": { name: "മലയാളം (Malayalam)", tpl: (amt, name, app) => `ധ്വനി വഴി ${app} ലൂടെ ${name} ൽ നിന്ന് ${amt} രൂപ ലഭിച്ചു.` }
+    };
+
+    const defaultState = {
+      voiceEnabled: true,
+      lang: "hi-IN",
+      alertsSpoken: 3,
+      transactions: [
+        { id: 1, amount: 1200, sender: "Amit Kumar", app: "PhonePe", time: "10:15 AM" },
+        { id: 2, amount: 850, sender: "Priya Sharma", app: "GPay", time: "11:40 AM" },
+        { id: 3, amount: 400, sender: "Ramesh Store", app: "Paytm", time: "01:05 PM" }
+      ],
+      udhaar: [
+        { id: 1, name: "Suresh Traders", phone: "9876543210", balance: 650 }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        if (parsed.lang === "en") parsed.lang = "en-IN";
+        if (parsed.lang === "hi") parsed.lang = "hi-IN";
+        if (!LANGUAGES[parsed.lang]) parsed.lang = "hi-IN";
+        return parsed;
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getBestVoice(langCode) {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = speechSynthesis.getVoices();
+      const base = langCode.split("-")[0];
+      return voices.find(v => v.lang.toLowerCase() === langCode.toLowerCase())
+          || voices.find(v => v.lang.toLowerCase().startsWith(base))
+          || null;
+    }
+
+    function speakText(text) {
+      if (!state.voiceEnabled || !("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = state.lang;
+      const voice = getBestVoice(state.lang);
+      if (voice) utter.voice = voice;
+      utter.rate = 0.95;
+      speechSynthesis.speak(utter);
+      state.alertsSpoken += 1;
+      saveState();
+      renderHeader();
+    }
+
+    function buildPhrase(amt, name, app) {
+      const langObj = LANGUAGES[state.lang] || LANGUAGES["en-IN"];
+      return langObj.tpl(amt, name, app);
+    }
+
+    function addPayment() {
+      const amount = parseFloat(document.getElementById("payAmount").value);
+      const sender = (document.getElementById("paySender").value || "Customer").trim();
+      const app = document.getElementById("payApp").value;
+      if (!amount || amount <= 0) return alert("Enter a valid amount");
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      state.transactions.unshift({ id: Date.now(), amount, sender, app, time });
+      saveState();
+      renderAll();
+      speakText(buildPhrase(amount, sender, app));
+    }
+
+    function replayTx(id) {
+      const tx = state.transactions.find(t => t.id === id);
+      if (tx) speakText(buildPhrase(tx.amount, tx.sender, tx.app));
+    }
+
+    function addUdhaar() {
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const amt = parseFloat(document.getElementById("custAmt").value);
+      const type = document.getElementById("custType").value;
+      if (!name || !amt || amt <= 0) return alert("Enter customer name and valid amount");
+
+      let cust = state.udhaar.find(u => u.name.toLowerCase() === name.toLowerCase());
+      const delta = type === "gave" ? amt : -amt;
+      if (cust) {
+        cust.balance += delta;
+        if (phone) cust.phone = phone;
+      } else {
+        state.udhaar.unshift({ id: Date.now(), name, phone, balance: delta });
+      }
+      document.getElementById("custName").value = "";
+      document.getElementById("custAmt").value = "";
+      saveState();
+      renderAll();
+    }
+
+    function sendWhatsApp(name, phone, balance) {
+      const msg = encodeURIComponent(`Namaste ${name} ji, your pending balance is ₹${Math.abs(balance)}. Please pay at your convenience. - Dhwani Merchant`);
+      const cleanPhone = (phone || "").replace(/\D/g, "");
+      const url = cleanPhone.length >= 10
+        ? `https://wa.me/91${cleanPhone.slice(-10)}?text=${msg}`
+        : `https://wa.me/?text=${msg}`;
+      window.open(url, "_blank");
+    }
+
+    function changeLanguage() {
+      state.lang = document.getElementById("langSelect").value;
+      saveState();
+      renderAll();
+    }
+
+    function toggleVoice() {
+      state.voiceEnabled = document.getElementById("voiceToggle").checked;
+      saveState();
+    }
+
+    function testVoice() {
+      const phrase = buildPhrase(500, "Customer", "PhonePe");
+      speakText(phrase);
+    }
+
+    function resetData() {
+      if (!confirm("Clear all transactions and Udhaar data?")) return;
+      state = structuredClone(defaultState);
+      state.transactions = [];
+      state.udhaar = [];
+      state.alertsSpoken = 0;
+      saveState();
+      renderAll();
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.getElementById("tab-" + tab).classList.add("active");
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function renderHeader() {
+      const total = state.transactions.reduce((sum, t) => sum + Number(t.amount), 0);
+      const due = state.udhaar.reduce((sum, u) => sum + (u.balance > 0 ? u.balance : 0), 0);
+      document.getElementById("totalCollection").textContent = "₹" + total.toLocaleString("en-IN");
+      document.getElementById("statCount").textContent = state.transactions.length;
+      document.getElementById("statUdhaar").textContent = "₹" + due.toLocaleString("en-IN");
+      document.getElementById("statAlerts").textContent = state.alertsSpoken;
+      document.getElementById("langBadge").textContent = (LANGUAGES[state.lang] || LANGUAGES["en-IN"]).name.split(" ")[0];
+    }
+
+    function renderAll() {
+      renderHeader();
+
+      // Passbook
+      const txEl = document.getElementById("txList");
+      txEl.innerHTML = state.transactions.length
+        ? state.transactions.map(t => `
+          <div class="tx-item">
+            <div>
+              <div class="tx-name">${t.sender}</div>
+              <div class="tx-meta">${t.app} • ${t.time}</div>
+            </div>
+            <div style="display:flex; align-items:center;">
+              <span class="tx-amt">+₹${t.amount}</span>
+              <button class="play-btn" onclick="replayTx(${t.id})">🔊</button>
+            </div>
+          </div>
+        `).join("")
+        : `<p class="small-note">No payments yet. Use the form above to test a voice alert.</p>`;
+
+      // Udhaar
+      const uEl = document.getElementById("udhaarList");
+      uEl.innerHTML = state.udhaar.length
+        ? state.udhaar.map(u => `
+          <div class="tx-item">
+            <div>
+              <div class="tx-name">${u.name}</div>
+              <div class="tx-meta">${u.phone || "No number"}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-weight:800; color:${u.balance > 0 ? "var(--red)" : "var(--green)"};">
+                ${u.balance > 0 ? "Due ₹" + u.balance : "Settled"}
+              </span>
+              ${u.balance > 0 ? `<button class="btn-green" style="padding:6px 8px; font-size:11px;" onclick="sendWhatsApp('${u.name.replace(/'/g, "")}','${u.phone}',${u.balance})">Remind</button>` : ""}
+            </div>
+          </div>
+        `).join("")
+        : `<p class="small-note">No customers added yet.</p>`;
+
+      // Reports
+      const totalsByApp = {};
+      let grand = 0;
+      state.transactions.forEach(t => {
+        totalsByApp[t.app] = (totalsByApp[t.app] || 0) + Number(t.amount);
+        grand += Number(t.amount);
+      });
+      const rEl = document.getElementById("appBreakdown");
+      rEl.innerHTML = grand
+        ? Object.entries(totalsByApp).map(([app, amt]) => {
+            const pct = Math.round((amt / grand) * 100);
+            return `
+              <div class="bar-row">
+                <div class="bar-label"><span>${app}</span><span>₹${amt} (${pct}%)</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+              </div>
+            `;
+          }).join("")
+        : `<p class="small-note">Add payments to view charts.</p>`;
+
+      document.getElementById("reportSummary").textContent = grand
+        ? `Total ₹${grand.toLocaleString("en-IN")} collected across ${state.transactions.length} payments.`
+        : "No transactions recorded yet.";
+
+      // Settings
+      document.getElementById("voiceToggle").checked = state.voiceEnabled;
+      const sel = document.getElementById("langSelect");
+      if (!sel.options.length) {
+        Object.entries(LANGUAGES).forEach(([code, info]) => {
+          const opt = document.createElement("option");
+          opt.value = code;
+          opt.textContent = info.name;
+          sel.appendChild(opt);
+        });
+      }
+      sel.value = state.lang;
+      document.getElementById("phrasePreview").textContent = buildPhrase(500, "Customer", "PhonePe");
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
